@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторна №12: jQuery Маніпулювання</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 50px;
+            background-image: url(W.webp);
+            background-size: cover;
+            background-repeat: no-repeat; 
+            background-attachment: fixed;
+        }
+
+        .container {
+            background-color: #ffffff61;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .level {
+            text-align: left;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .word-card {
+            background-color: #fff;
+            border: 2px solid #000000;
+            border-radius: 10px;
+            min-height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+        }
+
+        .foreign-word {
+            font-size: 2.5em;
+            color: #333;
+            text-transform: uppercase;
+        }
+
+        #translationInput {
+            width: 80%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #000000;
+            border-radius: 4px;
+            font-size: 1.1em;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        #translationInput.correct {
+            border-color: green;
+        }
+        #translationInput.incorrect {
+            border-color: red;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            font-size: 2em;
+            cursor: pointer;
+            color: #555;
+            margin: 0 15px;
+        }
+
+        .statistics {
+            margin-top: 15px;
+            padding: 10px;
+            border-top: 1px solid #eee;
+            text-align: left;
+        }
+        .statistics p {
+            margin: 5px 0;
+        }
+
+        .count-green {
+            color: green;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .count-red {
+            color: red;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        #checkBtn {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding-top: 10px;
+            }
+            .foreign-word {
+                font-size: 2em;
+            }
+            #translationInput {
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="level">
+            <h2>Рівень складності</h2>
+            <p>Щоб перейти на інший рівень, оберіть його та оновіть сторінку</p>
+            <form id="levelForm">
+                <input type="radio" id="beginner" name="level" value="Початковий" checked>
+                <label for="beginner">Початковий</label><br>
+                <input type="radio" id="medium" name="level" value="Середній">
+                <label for="medium">Середній</label><br>
+                <input type="radio" id="advanced" name="level" value="Високий">
+                <label for="advanced">Високий</label>
+            </form>
+        </div>
+
+        <div class="word-card">
+            <div class="foreign-word" id="foreignWord"></div>
+        </div>
+
+        <input type="text" id="translationInput" placeholder="Введіть переклад">
+
+        <div class="controls">
+            <button id="prevBtn" class="nav-btn">←</button>
+            <span id="wordCounter">1/1</span>
+            <button id="nextBtn" class="nav-btn">→</button>
+        </div>
+
+        <div class="action-area">
+             <button id="checkBtn">Перевірити</button>
+        </div>
+
+        <div class="statistics">
+            <p><span class="label-correct">Вірно</span>: <span id="correctCount" class="count-green">0</span></p>
+            <p><span class="label-incorrect">Невірно</span>: <span id="incorrectCount" class="count-red">0</span></p>
+        </div>
+    </div>
+
+    <script>
+    const vocabulary = {
+        'Початковий': [
+            { word: 'always', translation: 'завжди', status: null },
+            { word: 'house', translation: 'будинок', status: null },
+            { word: 'water', translation: 'вода', status: null },
+            { word: 'read', translation: 'читати', status: null },
+            { word: 'cat', translation: 'кіт', status: null },
+        ],
+        'Середній': [
+            { word: 'develop', translation: 'розвивати', status: null },
+            { word: 'opportunity', translation: 'можливість', status: null },
+            { word: 'approach', translation: 'підхід', status: null },
+            { word: 'efficient', translation: 'ефективний', status: null },
+            { word: 'determine', translation: 'визначати', status: null },
+        ],
+        'Високий': [
+            { word: 'ubiquitous', translation: 'повсюдний', status: null },
+            { word: 'paradigm', translation: 'парадигма', status: null },
+            { word: 'ameliorate', translation: 'покращувати', status: null },
+            { word: 'transient', translation: 'тимчасовий', status: null },
+            { word: 'esoteric', translation: 'езотеричний', status: null },
+        ]
+    };
+
+    let currentWords = [];
+    let currentIndex = 0;
+    let totalWords = 0;
+    function renderCard() {
+        if (currentWords.length === 0) return;
+
+        const word = currentWords[currentIndex];
+        
+        $('#translationInput').val('').removeClass('correct incorrect'); 
+        
+        $('#foreignWord').text(word.word);
+        $('#wordCounter').text(`${currentIndex + 1}/${totalWords}`);
+
+        updateTotalStatistics();
+    }
+    
+    function updateTotalStatistics() {
+        let correctCount = 0;
+        let incorrectCount = 0;
+
+        currentWords.forEach(w => {
+            if (w.status === 'correct') {
+                correctCount++;
+            } else if (w.status === 'incorrect') {
+                incorrectCount++;
+            }
+        });
+
+        $('#correctCount').text(correctCount);
+        $('#incorrectCount').text(incorrectCount);
+    }
+
+    function checkTranslation() {
+        const userInput = $('#translationInput').val().trim().toLowerCase();
+        const currentWord = currentWords[currentIndex];
+        const correctTranslation = currentWord.translation.toLowerCase();
+        if (userInput === '') {
+            alert('Будь ласка, введіть переклад!');
+            return;
+        }
+
+        $('#translationInput').removeClass('correct incorrect');
+
+        if (userInput === correctTranslation) {
+            $('#translationInput').addClass('correct');
+            if (currentWord.status === null || currentWord.status === 'incorrect') {
+                 currentWord.status = 'correct'; 
+            }
+            alert('Правильно! 👍');
+        } else {
+            $('#translationInput').addClass('incorrect');
+            if (currentWord.status === null) { 
+                 currentWord.status = 'incorrect'; 
+            }
+            alert(`Неправильно. Правильна відповідь: "${currentWord.translation}" 👎`);
+        }
+
+        updateTotalStatistics();
+        
+        setTimeout(() => {
+            currentIndex = (currentIndex + 1) % totalWords; 
+            renderCard();
+        }, 1000); 
+    }
+    
+   
+    function initialize() {
+        const currentLevel = $('input[name="level"]:checked').val();
+        
+        vocabulary[currentLevel].forEach(word => word.status = null);
+
+        currentWords = vocabulary[currentLevel];
+        currentIndex = 0;
+        totalWords = currentWords.length;
+        renderCard();
+    }
+
+    
+    $(document).ready(function() {
+        initialize();
+
+        $('#levelForm input[name="level"]').on('change', function() {
+            initialize();
+        });
+
+        $('#checkBtn').on('click', function() {
+            checkTranslation();
+        });
+
+        $('#translationInput').on('keypress', function(e) {
+            if (e.which === 13) {
+                checkTranslation();
+            }
+        });
+
+        
+        $('#nextBtn').on('click', function() {
+            currentIndex = (currentIndex + 1) % totalWords; 
+            renderCard();
+        });
+
+        $('#prevBtn').on('click', function() {
+            currentIndex = (currentIndex - 1 + totalWords) % totalWords; 
+            renderCard();
+        });
+    });
+</script>
+</body>
+</html>
